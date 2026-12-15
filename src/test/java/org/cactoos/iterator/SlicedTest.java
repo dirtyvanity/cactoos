@@ -67,6 +67,19 @@ final class SlicedTest {
     }
 
     @Test
+    void sliceWithOverflowingEndIndex() {
+        MatcherAssert.assertThat(
+            "Must return the remaining element when the end index overflows",
+            new IterableOf<>(
+                new Sliced<>(
+                    2, Integer.MAX_VALUE, new IteratorOf<>(10, 20, 30)
+                )
+            ),
+            new IsEqual<>(new IterableOf<>(30))
+        );
+    }
+
+    @Test
     void sliceTheWholeTail() {
         MatcherAssert.assertThat(
             "Must return the iterator of tail elements",
