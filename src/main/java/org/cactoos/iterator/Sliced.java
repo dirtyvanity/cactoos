@@ -6,7 +6,7 @@ package org.cactoos.iterator;
 
 import java.util.Iterator;
 import java.util.NoSuchElementException;
-import java.util.function.IntPredicate;
+import java.util.function.LongPredicate;
 
 /**
  * Creates an iterator returning an interval(slice) of the original iterator
@@ -35,12 +35,12 @@ public final class Sliced<T> implements Iterator<T> {
     /**
      * Current index on the original iterator.
      */
-    private int current;
+    private long current;
 
     /**
      * Predicate which tests whether the end has been reached.
      */
-    private IntPredicate end;
+    private final LongPredicate end;
 
     /**
      * Constructor.
@@ -72,7 +72,7 @@ public final class Sliced<T> implements Iterator<T> {
      * @param end Predicate that test whether iterating should stop
      * @param iterator Decorated iterator
      */
-    private Sliced(final int start, final IntPredicate end,
+    private Sliced(final int start, final LongPredicate end,
         final Iterator<? extends T> iterator) {
         this.start = start;
         this.end = end;

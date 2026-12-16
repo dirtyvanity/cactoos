@@ -4,9 +4,11 @@
  */
 package org.cactoos.iterator;
 
+import java.lang.invoke.MethodHandles;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.ListIterator;
 import java.util.NoSuchElementException;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.cactoos.iterable.IterableOf;
@@ -14,6 +16,7 @@ import org.cactoos.scalar.Constant;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.core.IsEqual;
 import org.junit.jupiter.api.Test;
+import org.llorllale.cactoos.matchers.Assertion;
 import org.llorllale.cactoos.matchers.IsTrue;
 import org.llorllale.cactoos.matchers.Throws;
 
@@ -77,6 +80,50 @@ final class SlicedTest {
             ),
             new IsEqual<>(new IterableOf<>(30))
         );
+    }
+
+    /**
+     * Start at the end of the skip without reading two billion elements.
+     *
+     * @throws ReflectiveOperationException If the position cannot be set
+     */
+    @Test
+    void stopsAfterCrossingIntegerLimit() throws ReflectiveOperationException {
+        final ListIterator<Integer> source = List.of(10, 20, 30).listIterator();
+        final Iterator<Integer> slice = new Sliced<>(Integer.MAX_VALUE, 2, source);
+        MethodHandles.privateLookupIn(Sliced.class, MethodHandles.lookup())
+            .unreflectVarHandle(Sliced.class.getDeclaredField("current"))
+            .set(slice, Integer.MAX_VALUE);
+        for (final int expected : new int[]{10, 20}) {
+            final int before = source.nextIndex();
+            new Assertion<>(
+                "Both checks must find an element",
+                List.of(slice.hasNext(), slice.hasNext()),
+                new IsEqual<>(List.of(true, true))
+            ).affirm();
+            new Assertion<>(
+                "Checking availability must leave the source in place",
+                source.nextIndex(), new IsEqual<>(before)
+            ).affirm();
+            new Assertion<>(
+                "Must return adjacent elements", slice.next(), new IsEqual<>(expected)
+            ).affirm();
+        }
+        new Assertion<>(
+            "Must stay exhausted",
+            List.of(slice.hasNext(), slice.hasNext()),
+            new IsEqual<>(List.of(false, false))
+        ).affirm();
+        MatcherAssert.assertThat(
+            "Must reject another read", slice::next,
+            new Throws<>(
+                "The iterator doesn't have items any more",
+                NoSuchElementException.class
+            )
+        );
+        new Assertion<>(
+            "Must leave the third element untouched", source.next(), new IsEqual<>(30)
+        ).affirm();
     }
 
     @Test
